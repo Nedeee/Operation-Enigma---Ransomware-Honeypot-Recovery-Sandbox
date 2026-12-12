@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Operation Enigma — Cyber Defense SOC Dashboard</title>
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="soc-shell">
+    <!-- Top SOC Header & Control Bar -->
+    <header class="soc-header">
+      <div class="header-top">
+        <div class="brand-cluster">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+              <path d="M14 2.5L24 6.5V13.8C24 19.6 19.8 24.4 14 26C8.2 24.4 4 19.6 4 13.8V6.5L14 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M14 8.5V15.5M14 15.5L17.5 12.5M14 15.5L10.5 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="14" cy="19.5" r="1.4" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <h1 class="brand-title">Operation Enigma</h1>
+              <span class="crypto-spec-pill">AES-256-GCM · RSA-2048 OAEP · SHA-256</span>
+            </div>
+            <p class="brand-subtitle">Operation Enigma — Ransomware, Honeypot &amp; Recovery Sandbox</p>
+          </div>
+        </div>
+
+        <div class="telemetry-cluster">
+          <div class="telemetry-badge" id="sse-badge" data-state="connecting" title="Server-Sent Events real-time stream">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span class="telemetry-label">SSE</span>
+            <span class="telemetry-value" id="sse-status-text">CONNECTING</span>
+          </div>
+          <div class="telemetry-badge" id="monitor-badge" data-state="standby" title="Java NIO WatchService honeypot monitor">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span class="telemetry-label">WatchService</span>
+            <span class="telemetry-value" id="monitor-status-text">STANDBY</span>
+          </div>
+          <div class="sandbox-path-group">
+            <div class="sandbox-path-pill" title="Active validated sandbox vault directory">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                <path d="M2 4.25C2 3.56 2.56 3 3.25 3H6.1L7.6 4.5H12.75C13.44 4.5 14 5.06 14 5.75V11.75C14 12.44 13.44 13 12.75 13H3.25C2.56 13 2 12.44 2 11.75V4.25Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+              <span class="sandbox-path-label">Vault:</span>
+              <code id="sandbox-path-value" class="sandbox-path-text">Loading...</code>
+            </div>
+            <button type="button" class="btn btn-subtle btn-sm" id="btn-change-folder">
+              Change Folder
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Command Bar -->
+      <div class="command-bar">
+        <div class="honeypot-switch-card" id="honeypot-switch-card">
+          <div class="switch-meta">
+            <span class="switch-title">Active Honeypot Defense</span>
+            <span class="switch-desc" id="honeypot-mode-desc">Canary traps armed · Threshold 7.50 bits/byte</span>
+          </div>
+          <label class="toggle-control" for="honeypot-toggle">
+            <input type="checkbox" id="honeypot-toggle" checked>
+            <span class="toggle-track" aria-hidden="true">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span class="toggle-state-text" id="honeypot-state-label">ON</span>
+          </label>
+        </div>
+
+        <div class="action-buttons" role="toolbar" aria-label="Sandbox simulation controls">
+          <button type="button" class="btn btn-danger" id="btn-launch-attack">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+              <path d="M8.8 1.5L3 9.2H7.6L6.9 14.5L13 6.8H8.3L8.8 1.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            <span>Launch Attack Simulation</span>
+          </button>
+
+          <button type="button" class="btn btn-amber" id="btn-normal-edit">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+              <path d="M11.5 2.5L13.5 4.5L5.5 12.5H3.5V10.5L11.5 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            <span>Test Normal Canary Edit</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="btn-ransom-note">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+              <path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M6 8H10.5M6 10.5H9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span>Ransom Note</span>
+            <span class="btn-indicator" id="ransom-note-dot" hidden aria-label="Ransom note present"></span>
+          </button>
+
+          <button type="button" class="btn btn-emerald" id="btn-open-recovery">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+              <path d="M6.2 9.2A3.2 3.2 0 1 1 8.8 6.8L13.5 11.5V13.5H11.5V12H10V10.5H8.5L7.3 9.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>RSA Recovery Tool</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="btn-reset-sandbox">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+              <path d="M3 8A5 5 0 1 1 4.5 11.6M3 8V4.5M3 8H6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Reset Demo Sandbox</span>
+          </button>
+
+          <button type="button" class="btn btn-subtle" id="btn-audit-history">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M8 5V8.2L10.3 9.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span>Audit History</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Toast / Inline Operational Banner -->
+      <div class="status-banner" id="status-banner" role="status" aria-live="polite" data-tone="info" hidden>
+        <span class="status-banner-badge" id="status-banner-badge">INFO</span>
+        <span class="status-banner-message" id="status-banner-message"></span>
+        <button type="button" class="status-banner-close" id="status-banner-close" aria-label="Dismiss notification">&times;</button>
+      </div>
+
+      <!-- 4 Live KPI Cards -->
+      <section class="kpi-grid" aria-label="Key security metrics">
+        <article class="kpi-card" data-accent="emerald">
+          <div class="kpi-header">
+            <span class="kpi-label">Clean / Protected</span>
+            <span class="kpi-tag">INTEGRITY</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-clean-value">0</div>
+          <div class="kpi-sub" id="kpi-clean-sub">Waiting for sandbox state...</div>
+        </article>
+
+        <article class="kpi-card" data-accent="amber">
+          <div class="kpi-header">
+            <span class="kpi-label">Canary Traps</span>
+            <span class="kpi-tag">HONEYPOT</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-canary-value">0</div>
+          <div class="kpi-sub" id="kpi-canary-sub">Decoy files monitored</div>
+        </article>
+
+        <article class="kpi-card" data-accent="crimson">
+          <div class="kpi-header">
+            <span class="kpi-label">Encrypted Files</span>
+            <span class="kpi-tag">CSIM / GCM</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-encrypted-value">0</div>
+          <div class="kpi-sub" id="kpi-encrypted-sub">0 of 0 targets encrypted</div>
+        </article>
+
+        <article class="kpi-card" data-accent="cyan">
+          <div class="kpi-header">
+            <span class="kpi-label">Honeypot Reaction</span>
+            <span class="kpi-tag">KILL-SWITCH</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-reaction-value">Armed</div>
+          <div class="kpi-sub" id="kpi-reaction-sub">Threshold &ge; 7.50 bits/byte</div>
+        </article>
+      </section>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main class="soc-workspace">
+      <!-- Left Panel: Sandbox File Matrix -->
+      <section class="panel file-matrix-panel" aria-labelledby="file-matrix-heading">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 id="file-matrix-heading" class="panel-title">Sandbox File Matrix</h2>
+            <span class="count-pill mono" id="file-count-pill">0 files</span>
+          </div>
+          <span class="panel-hint">Select a row to inspect its 256-byte histogram</span>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="file-matrix-caption" class="table-wrapper file-table-wrapper">
+          <table class="soc-table file-matrix-table">
+            <caption id="file-matrix-caption" class="sr-only">Alphabetical list of sandbox vault files with status, Shannon entropy, and SHA-256 verification</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="col-idx">#</th>
+                <th scope="col" class="col-file">File</th>
+                <th scope="col" class="col-status">Status</th>
+                <th scope="col" class="col-entropy">Shannon Entropy</th>
+                <th scope="col" class="col-hash">SHA-256</th>
+              </tr>
+            </thead>
+            <tbody id="file-matrix-body">
+              <tr>
+                <td colspan="5" class="empty-cell">Loading sandbox vault files...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Right Column: Entropy Lab + Live SOC Event Stream -->
+      <div class="right-column">
+        <!-- Right Top Panel: Shannon Entropy & Byte Distribution Lab -->
+        <section class="panel chart-lab-panel" aria-labelledby="entropy-lab-heading">
+          <div class="panel-header chart-lab-header">
+            <div class="panel-title-group">
+              <h2 id="entropy-lab-heading" class="panel-title">Shannon Entropy &amp; Byte Distribution Lab</h2>
+            </div>
+            <div class="tab-bar" role="tablist" aria-label="Cryptographic analysis views">
+              <button type="button" role="tab" id="tab-btn-entropy" aria-selected="true" aria-controls="panel-entropy" class="tab-btn is-active">
+                Before vs. After Entropy
+              </button>
+              <button type="button" role="tab" id="tab-btn-histogram" aria-selected="false" aria-controls="panel-histogram" class="tab-btn">
+                Byte Histogram (0x00–0xFF)
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab 1: Before vs. After Entropy -->
+          <div id="panel-entropy" role="tabpanel" aria-labelledby="tab-btn-entropy" class="tab-panel">
+            <div class="chart-meta-bar">
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-swatch swatch-baseline"></span>Baseline H&#8320;</span>
+                <span class="legend-item"><span class="legend-swatch swatch-clean"></span>Current (Normal)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-encrypted"></span>Current (Encrypted)</span>
+                <span class="legend-item"><span class="legend-line"></span>Honeypot Threshold (7.50)</span>
+              </div>
+              <div class="chart-hover-readout mono" id="entropy-hover-readout">
+                Hover any bar for exact bits/byte
+              </div>
+            </div>
+            <div class="canvas-stage" id="entropy-canvas-wrap">
+              <canvas id="entropy-chart" aria-label="Grouped bar chart comparing baseline and current Shannon entropy across sandbox files"></canvas>
+            </div>
+          </div>
+
+          <!-- Tab 2: Byte Frequency Histogram -->
+          <div id="panel-histogram" role="tabpanel" aria-labelledby="tab-btn-histogram" class="tab-panel" hidden>
+            <div class="histogram-toolbar">
+              <div class="histogram-file-picker">
+                <label for="histogram-file-select" class="field-label-inline">Inspect File:</label>
+                <select id="histogram-file-select" class="select-input mono"></select>
+              </div>
+              <div class="histogram-stats mono" id="histogram-stats-readout">
+                Select a file to inspect byte distribution
+              </div>
+            </div>
+            <div class="canvas-stage canvas-stage-histogram" id="histogram-canvas-wrap">
+              <canvas id="histogram-chart" aria-label="256-bucket byte frequency histogram from 0x00 to 0xFF"></canvas>
+            </div>
+            <div class="crypto-insight-box" id="histogram-insight-box">
+              <div class="insight-header">
+                <span class="insight-badge" id="histogram-insight-badge">SHANNON ENTROPY INSIGHT</span>
+                <span class="mono insight-hover" id="histogram-hover-readout">Hover any byte bucket (0x00–0xFF)</span>
+              </div>
+              <p class="insight-text" id="histogram-insight-text">
+                Select any file in the matrix to compare structured plaintext byte clustering against uniform AES-256-GCM ciphertext distribution.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Bottom Panel: Live SOC Alert & Event Console -->
+        <section class="panel console-panel" aria-labelledby="console-heading">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 id="console-heading" class="panel-title">Live SOC Alert &amp; Event Console</h2>
+              <span class="count-pill mono" id="event-count-pill">0 events</span>
+            </div>
+            <button type="button" class="btn btn-subtle btn-xs" id="btn-clear-console">Clear Feed</button>
+          </div>
+          <div class="console-stream" id="soc-console" role="log" aria-live="polite" aria-relevant="additions text">
+            <div class="console-empty">Connecting to /api/sandbox/events SSE telemetry stream...</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal 1: Change Sandbox Folder -->
+  <dialog id="folder-dialog" class="soc-dialog" closedby="any" aria-labelledby="folder-dialog-title">
+    <div class="dialog-frame">
+      <div class="dialog-header">
+        <h1 id="folder-dialog-title" class="dialog-title">Change Sandbox Vault Folder</h1>
+        <form method="dialog">
+          <button type="submit" class="dialog-close-btn" value="close" aria-label="Close Change Sandbox Folder dialog">&times;</button>
+        </form>
+      </div>
+
+      <div class="dialog-body">
+        <p class="dialog-intro">
+          <code>SandboxGuard</code> enforces strict path isolation: drive roots, OS directories (<code>C:\Windows\System32</code>, <code>Program Files</code>), user folders (<code>Desktop</code>, <code>Documents</code>), <code>.git</code>, symlinks, and folders with &gt;50 files are unconditionally rejected.
+        </p>
+
+        <form id="folder-form" class="dialog-form">
+          <div class="form-field">
+            <label for="folder-path-input" class="form-label">Target Sandbox Directory Path</label>
+            <input type="text" id="folder-path-input" class="text-input mono" placeholder="./sandboxes/demo_vault" required autofocus>
+          </div>
+
+          <label class="checkbox-row" for="folder-seed-checkbox">
+            <input type="checkbox" id="folder-seed-checkbox" checked>
+            <span>Seed fresh educational demo files and honeypot canaries into target folder</span>
+          </label>
+
+          <div class="dialog-feedback" id="folder-dialog-feedback" role="status" aria-live="polite" hidden></div>
+
+          <div class="dialog-actions dialog-actions-split">
+            <button type="button" class="btn btn-danger-outline" id="btn-test-system-block">
+              Test System Block (C:\Windows\System32)
+            </button>
+            <div class="dialog-actions-right">
+              <button type="button" class="btn btn-subtle" data-close-dialog="folder-dialog">Cancel</button>
+              <button type="submit" class="btn btn-cyan" id="btn-apply-folder">Apply Folder</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 2: Simulated Ransom Note -->
+  <dialog id="ransom-dialog" class="soc-dialog soc-dialog-wide" closedby="any" aria-labelledby="ransom-dialog-title">
+    <div class="dialog-frame">
+      <div class="dialog-header">
+        <div class="dialog-title-cluster">
+          <span class="severity-chip chip-critical">SIMULATED ARTIFACT</span>
+          <h1 id="ransom-dialog-title" class="dialog-title">README_RANSOM_NOTE.txt</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close-btn" value="close" aria-label="Close Ransom Note dialog">&times;</button>
+        </form>
+      </div>
+
+      <div class="dialog-body">
+        <pre class="ransom-terminal mono" id="ransom-note-content"></pre>
+        <div class="dialog-actions dialog-actions-end">
+          <button type="button" class="btn btn-subtle" data-close-dialog="ransom-dialog" autofocus>Close</button>
+          <button type="button" class="btn btn-emerald" id="btn-ransom-to-recovery">
+            Open RSA Recovery Tool &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 3: RSA-2048 OAEP Recovery Tool -->
+  <dialog id="recovery-dialog" class="soc-dialog soc-dialog-xl" closedby="any" aria-labelledby="recovery-dialog-title">
+    <div class="dialog-frame">
+      <div class="dialog-header">
+        <div class="dialog-title-cluster">
+          <span class="severity-chip chip-emerald">CRYPTOGRAPHIC RECOVERY</span>
+          <h1 id="recovery-dialog-title" class="dialog-title">RSA-2048 OAEP Key Unwrap &amp; SHA-256 Verification</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close-btn" value="close" aria-label="Close Recovery Tool dialog">&times;</button>
+        </form>
+      </div>
+
+      <div class="dialog-body">
+        <div class="recovery-meta-strip mono" id="recovery-meta-strip">
+          <span>KEY_ID: <strong id="recovery-key-id">—</strong></span>
+          <span>Encrypted Targets: <strong id="recovery-encrypted-count">0</strong></span>
+        </div>
+
+        <div class="recovery-key-toolbar">
+          <button type="button" class="btn btn-cyan" id="btn-load-escrow-key" autofocus>
+            Load Private Key from Demo Escrow
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-download-pem">
+            Download .pem
+          </button>
+          <label class="btn btn-subtle file-upload-btn" for="pem-file-upload">
+            Upload .pem File
+            <input type="file" id="pem-file-upload" accept=".pem,.key,.txt" class="sr-only">
+          </label>
+        </div>
+
+        <div class="form-field">
+          <label for="recovery-pem-input" class="form-label">RSA-2048 PKCS#8 Private Key (PEM)</label>
+          <textarea id="recovery-pem-input" class="pem-textarea mono" rows="7" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----&#10;Paste PEM private key, upload a .pem file, or click Load Private Key from Demo Escrow...&#10;-----END PRIVATE KEY-----"></textarea>
+        </div>
+
+        <div class="dialog-feedback" id="recovery-dialog-feedback" role="status" aria-live="polite" hidden></div>
+
+        <div class="dialog-actions dialog-actions-end">
+          <button type="button" class="btn btn-subtle" data-close-dialog="recovery-dialog">Close</button>
+          <button type="button" class="btn btn-emerald" id="btn-execute-recovery">
+            Decrypt &amp; Verify SHA-256
+          </button>
+        </div>
+
+        <!-- Per-file SHA-256 verification table (revealed after recovery) -->
+        <div class="recovery-results-section" id="recovery-results-section" hidden>
+          <div class="recovery-summary-bar" id="recovery-summary-bar"></div>
+          <div tabindex="0" role="region" aria-labelledby="recovery-table-caption" class="table-wrapper modal-table-wrapper">
+            <table class="soc-table recovery-table">
+              <caption id="recovery-table-caption" class="sr-only">Per-file SHA-256 cryptographic integrity verification results</caption>
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Expected SHA-256</th>
+                  <th scope="col">Restored SHA-256</th>
+                  <th scope="col">Verification</th>
+                </tr>
+              </thead>
+              <tbody id="recovery-results-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 4: SQLite Audit History -->
+  <dialog id="history-dialog" class="soc-dialog soc-dialog-xl" closedby="any" aria-labelledby="history-dialog-title">
+    <div class="dialog-frame">
+      <div class="dialog-header">
+        <div class="dialog-title-cluster">
+          <span class="severity-chip chip-cyan">SQLITE PERSISTENCE</span>
+          <h1 id="history-dialog-title" class="dialog-title">Simulation &amp; Honeypot Audit History</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close-btn" value="close" aria-label="Close Audit History dialog">&times;</button>
+        </form>
+      </div>
+
+      <div class="dialog-body">
+        <div class="history-section">
+          <div class="history-section-header">
+            <h2 class="history-subtitle">Simulation Runs</h2>
+            <button type="button" class="btn btn-subtle btn-xs" id="btn-refresh-history" autofocus>Refresh</button>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="runs-table-caption" class="table-wrapper modal-table-wrapper">
+            <table class="soc-table runs-table">
+              <caption id="runs-table-caption" class="sr-only">Historical ransomware simulation runs recorded in SQLite</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Run</th>
+                  <th scope="col">Started (UTC)</th>
+                  <th scope="col">Defense</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Encrypted / Saved</th>
+                  <th scope="col">Reaction</th>
+                  <th scope="col">Key ID</th>
+                </tr>
+              </thead>
+              <tbody id="history-runs-body">
+                <tr><td colspan="7" class="empty-cell">Loading audit history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="history-section">
+          <div class="history-section-header">
+            <h2 class="history-subtitle">Honeypot Alerts</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="alerts-table-caption" class="table-wrapper modal-table-wrapper">
+            <table class="soc-table alerts-table">
+              <caption id="alerts-table-caption" class="sr-only">Historical honeypot alerts recorded in SQLite</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Triggered (UTC)</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Event</th>
+                  <th scope="col">File</th>
+                  <th scope="col">Entropy</th>
+                  <th scope="col">Details</th>
+                </tr>
+              </thead>
+              <tbody id="history-alerts-body">
+                <tr><td colspan="6" class="empty-cell">Loading alerts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="dialog-actions dialog-actions-end">
+          <button type="button" class="btn btn-subtle" data-close-dialog="history-dialog">Close</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/js/charts.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

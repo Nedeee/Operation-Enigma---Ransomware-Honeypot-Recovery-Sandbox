@@ -1,0 +1,12 @@
+target/
+data/
+sandbox_vault/
+sandboxes/
+.m2/
+.idea/
+*.iml
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.DS_Store
